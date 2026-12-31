@@ -283,12 +283,14 @@ static DWORD ReadMpqFileSingleUnit(TMPQFile * hf, void * pvBuffer, DWORD dwFileP
             return SErrGetLastError();
         }
 
-        // If the file is encrypted, we have to decrypt the data first
+        // If the file is encrypted, we have to decrypt the data first.
+        // Decrypt what was loaded: the buffer of a file that is not compressed
+        // has hf->dwDataSize bytes, whatever the block table says about dwCmpSize
         if(pFileEntry->dwFlags & MPQ_FILE_ENCRYPTED)
         {
-            BSWAP_ARRAY32_UNSIGNED(pbRawData, pFileEntry->dwCmpSize);
-            DecryptMpqBlock(pbRawData, pFileEntry->dwCmpSize, hf->dwFileKey);
-            BSWAP_ARRAY32_UNSIGNED(pbRawData, pFileEntry->dwCmpSize);
+            BSWAP_ARRAY32_UNSIGNED(pbRawData, cbRawData);
+            DecryptMpqBlock(pbRawData, cbRawData, hf->dwFileKey);
+            BSWAP_ARRAY32_UNSIGNED(pbRawData, cbRawData);
         }
 
         // If the file is compressed, we have to decompress it now
