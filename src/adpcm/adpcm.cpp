@@ -304,7 +304,7 @@ int DecompressADPCM(void * pvOutBuffer, int cbOutBuffer, void * pvInBuffer, int 
     TADPCMStream os(pvOutBuffer, cbOutBuffer);          // Output stream
     TADPCMStream is(pvInBuffer, cbInBuffer);            // Input stream
     unsigned char EncodedSample;
-    unsigned char BitShift;
+    unsigned char BitShift = 0;
     short PredictedSamples[MAX_ADPCM_CHANNEL_COUNT];    // Predicted sample for each channel
     short StepIndexes[MAX_ADPCM_CHANNEL_COUNT];         // Predicted step index for each channel
     int ChannelIndex;                                   // Current channel index
@@ -316,6 +316,11 @@ int DecompressADPCM(void * pvOutBuffer, int cbOutBuffer, void * pvInBuffer, int 
     // The first byte is always zero, the second one contains bit shift (compression level - 1)
     is.ReadByteSample(BitShift);
     is.ReadByteSample(BitShift);
+
+    // The bit shift comes from the file and can be anything up to 255, but shifting
+    // a 32-bit value by 32 or more is undefined. Take it modulo 32, as the shift
+    // instruction of x86 does. The compressor never writes more than a few bits
+    BitShift &= 0x1F;
 
     // Next, InitialSample value for each channel follows
     for(int i = 0; i < ChannelCount; i++)
